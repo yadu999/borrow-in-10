@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Your building · Borrow in 10{% endblock %}
+{% block body %}
+<main class="page-shell home-shell">
+  <header class="brand-header home-header">
+    <a class="wordmark" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M6 15.5 16 7l10 8.5v10H6v-10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 25v-7h8v7" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></span><span>borrow in <b>10</b></span></a>
+    <div class="profile-pill"><span class="avatar">{{ request.user.display_name|slice:":1"|upper }}</span><span>{{ request.user.display_name }}</span></div>
+    <div class="header-art" aria-hidden="true"><span></span><span></span><span></span></div>
+  </header>
+
+  <div class="home-content">
+    <div class="welcome-line"><p class="eyebrow"><span class="eyebrow-dot"></span>{{ building.name|upper }}</p><span class="neighbour-note">A building that shares.</span></div>
+    <h1 class="home-greeting">Hey, {{ request.user.display_name|title }}.<br><span>What do you need?</span></h1>
+    {% if messages %}<div class="message-list">{% for message in messages %}<p class="success-note" role="status">{{ message }}</p>{% endfor %}</div>{% endif %}
+
+    <section class="content-section browse-section" id="browse" aria-labelledby="browse-title">
+      <div class="section-heading"><div><span class="section-kicker">NEARBY</span><h2 id="browse-title">Find a thing</h2><p>Good things, close by.</p></div><span class="section-count">{{ borrowed_from_neighbours|length }} <span>available</span></span></div>
+      {% if borrowed_from_neighbours %}
+        <div class="item-list">
+        {% for item in borrowed_from_neighbours %}
+          <article class="item-row"><span class="item-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20h16M6 17V9l6-5 6 5v8M9 17v-5h6v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="item-copy"><h3>{{ item.name }}</h3><p><span class="item-category">{{ item.category }}</span><span class="meta-separator" aria-hidden="true"></span>{{ item.owner.display_name }}</p>{% if item.description %}<p class="item-description">{{ item.description }}</p>{% endif %}</div><form method="post" action="{% url 'create_request' item.id %}">{% csrf_token %}<button class="request-button" type="submit">Ask <svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M4 10h11m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form></article>
+        {% endfor %}
+        </div>
+      {% else %}
+        <div class="quiet-empty browse-empty"><span class="empty-spark" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none"><path d="M14 3v22M3 14h22M6.2 6.2l15.6 15.6m0-15.6L6.2 21.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><div><h3>Nothing on the shelf yet.</h3><p>Add one useful thing and get sharing started.</p></div></div>
+      {% endif %}
+    </section>
+
+    <section class="content-section request-section" id="requests" aria-labelledby="requests-title">
+      <div class="section-heading"><div><span class="section-kicker">THE TEN MINUTE WINDOW</span><h2 id="requests-title">Requests</h2><p>Your asks and neighbour replies.</p></div><span class="section-count">{{ request_count }} <span>active</span></span></div>
+      {% if outbox %}<div class="request-group"><h3 class="subsection-title">Your requests</h3>{% for loan in outbox %}{% include "community/request_status.html" %}{% endfor %}</div>{% endif %}
+      <div class="request-group" id="inbox-section" hx-get="{% url 'home' %}" hx-trigger="every 10s" hx-select="#inbox-section" hx-target="this" hx-swap="outerHTML">
+        <div class="inbox-heading"><div><h3 class="subsection-title">From your neighbours</h3><p class="section-helper">Only you see requests for your things.</p></div><button class="push-button" type="button" data-push-button data-vapid-key="{{ vapid_public_key }}" hidden>Enable alerts</button></div>
+        {% for loan in inbox %}<article class="request-card lender-request"><div class="request-summary"><div class="request-item-name">{{ loan.item.name }}</div>{% if loan.status == "pending" %}<p><strong>{{ loan.borrower.display_name }}</strong> would like to borrow this.</p><div class="request-actions"><form method="post" action="{% url 'accept_request' loan.id %}">{% csrf_token %}<button class="button button-primary small-action" type="submit">Accept</button></form><form method="post" action="{% url 'decline_request' loan.id %}">{% csrf_token %}<button class="button button-secondary small-action" type="submit">No thanks</button></form></div>{% else %}<p>Matched with {{ loan.borrower.display_name }} · Flat {{ loan.borrower.flat_number }}</p>{% include "community/matched_actions.html" %}{% endif %}</div></article>{% empty %}<p class="quiet-empty">Nothing waiting right now.</p>{% endfor %}
+      </div>
+    </section>
+
+    <section class="content-section shelf-section" id="shelf" aria-labelledby="shelf-title">
+      <div class="section-heading"><div><span class="section-kicker">YOUR THINGS</span><h2 id="shelf-title">My shelf</h2><p>Switch on what you can share.</p></div><span class="section-count">{{ my_items|length }} <span>listed</span></span></div>
+      {% if my_items %}<div class="item-list own-items">{% for item in my_items %}<article class="item-row"><span class="item-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20h16M6 17V9l6-5 6 5v8M9 17v-5h6v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="item-copy"><h3>{{ item.name }}</h3><p><span class="item-category">{{ item.category }}</span></p></div><span class="availability-label{% if not item.is_available %} is-off{% endif %}">{% if item.is_available %}Sharing{% else %}Paused{% endif %}</span><form method="post" action="{% url 'toggle_item' item.id %}">{% csrf_token %}<button type="submit" class="availability-toggle{% if item.is_available %} is-on{% endif %}" aria-label="{% if item.is_available %}Pause{% else %}Share{% endif %} {{ item.name }}" aria-pressed="{{ item.is_available|yesno:'true,false' }}"><span></span></button></form></article>{% endfor %}</div>{% else %}<p class="quiet-empty shelf-empty">Your shelf is clear. Add a thing you’re happy to lend.</p>{% endif %}
+      <details class="add-item-details"{% if item_form.errors %} open{% endif %}><summary><span class="add-plus" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="M10 4v12m-6-6h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span><strong>Add to my shelf</strong><small>Make a useful thing available to neighbours</small></span></summary><form method="post" action="{% url 'add_item' %}" class="add-item-form">{% csrf_token %}{% for field in item_form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<p class="field-message" role="alert">{{ field.errors.0 }}</p>{% endif %}</div>{% endfor %}<button class="button button-primary add-button" type="submit">Add this thing</button></form></details>
+    </section>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Your building">
+    <a class="bottom-nav-link is-current" href="#browse" data-section-link="browse" aria-current="location"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Find</span></a>
+    <a class="bottom-nav-link" href="#requests" data-section-link="requests"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M5 17.5h14l-1.7-2.3V10a5.3 5.3 0 0 0-10.6 0v5.2L5 17.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.5 20h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Requests</span>{% if request_count %}<span class="nav-badge">{{ request_count }}</span>{% endif %}</a>
+    <a class="bottom-nav-link" href="#shelf" data-section-link="shelf"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M4 19.5h16M6 17V8l6-4 6 4v9M9 17v-4h6v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>My shelf</span></a>
+  </nav>
+</main>
+{% endblock %}

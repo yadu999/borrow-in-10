@@ -1,0 +1,9 @@
+{
+  "name": "Borrow in 10",
+  "short_name": "Borrow in 10",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F7F3",
+  "theme_color": "#0F3D33",
+  "icons": [{ "src": "/static/icons/borrow-in-10.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

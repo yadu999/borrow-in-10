@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Join your building · Borrow in 10{% endblock %}
+{% block body %}
+<main class="page-shell join-shell">
+  <header class="brand-header">
+    <a class="wordmark" href="{% url 'join' %}" aria-label="Borrow in 10 home">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M6 15.5 16 7l10 8.5v10H6v-10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 25v-7h8v7M22.7 7.8l2.8-2.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span>borrow in <b>10</b></span>
+    </a>
+    <span class="header-note">A little closer, together.</span>
+    <div class="header-art" aria-hidden="true"><span></span><span></span><span></span></div>
+  </header>
+  <section class="join-content">
+    <p class="eyebrow"><span class="eyebrow-dot"></span> GOOD THINGS LIVE NEXT DOOR</p>
+    <h1>Need a thing?<br><span>Borrow a neighbour.</span></h1>
+    <p class="intro-copy">The little things are already here. Join your building and find what you need in ten minutes.</p>
+    <form method="post" class="form-card" novalidate>
+      {% csrf_token %}
+      <div class="form-heading"><span class="form-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3.5 10.2 12 3.5l8.5 6.7v9.3H3.5v-9.3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 19.5v-6h6v6" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span><div><h2>Come on in</h2><p>Just your building details to start.</p></div></div>
+      {% if form.non_field_errors %}<div class="error-banner" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+      {% for field in form %}
+        <div class="field{% if field.errors %} field-error{% endif %}">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<p class="field-message" role="alert">{{ field.errors.0 }}</p>{% endif %}
+        </div>
+      {% endfor %}
+      <button class="button button-primary join-button" type="submit">Join your building <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <p class="privacy-note"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M5 8V5.8a5 5 0 0 1 10 0V8m-11 0h12v9H4V8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="10" cy="12.5" r="1" fill="currentColor"/></svg>Your details stay inside your building.</p>
+    </form>
+    <div class="welcome-note"><span class="welcome-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 20s-7.5-4.4-7.5-10A4.1 4.1 0 0 1 12 7.7 4.1 4.1 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 12h2l1-2 1.4 4 1.1-2h1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><p><strong>Good neighbours make light work.</strong><br>Borrow once. Say hello forever.</p></div>
+  </section>
+  <footer class="page-footer"><span>Made for the things we share.</span><svg class="footer-spark" aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M10 2v16M2 10h16M4.3 4.3l11.4 11.4m0-11.4L4.3 15.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></footer>
+</main>
+{% endblock %}

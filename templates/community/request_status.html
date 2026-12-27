@@ -1,0 +1,18 @@
+<article class="request-card" id="request-{{ loan.id }}"{% if loan.status == "pending" %} hx-get="{% url 'request_status' loan.id %}" hx-trigger="every 5s" hx-swap="outerHTML"{% endif %}>
+  <div class="request-card-main">
+    <div class="request-item-name">{{ loan.item.name }}</div>
+    {% if loan.status == "pending" %}
+      {% if request.user.id == loan.borrower_id %}
+        <p>Waiting for {{ loan.lender.display_name }} to reply.</p>
+        <div class="countdown-wrap" data-countdown data-deadline="{{ loan.expires_at|date:'c' }}"><svg class="countdown-ring" viewBox="0 0 100 100" role="img" aria-label="Time left for a neighbour to reply"><circle class="ring-track" cx="50" cy="50" r="43"/><circle class="ring-progress" cx="50" cy="50" r="43"/><text class="ring-time" x="50" y="51" text-anchor="middle">10:00</text><text class="ring-caption" x="50" y="66" text-anchor="middle">MINUTES</text></svg><span class="countdown-label">A neighbour has 10 minutes to reply</span></div>
+      {% else %}<p>Your neighbour is waiting for a reply.</p>{% endif %}
+    {% elif loan.status == "accepted" or loan.status == "handed_over" %}
+      <p class="match-note">It’s a match. {{ loan.borrower.display_name }}, Flat {{ loan.borrower.flat_number }} · {{ loan.lender.display_name }}, Flat {{ loan.lender.flat_number }}</p>
+      <span class="status-chip">{{ loan.get_status_display }}</span>
+      {% include "community/matched_actions.html" %}
+    {% elif loan.status == "expired" %}
+      <p>No reply this time. You can try another neighbour.</p>
+      <form method="post" action="{% url 'create_request' loan.item_id %}">{% csrf_token %}<button class="button button-primary small-action" type="submit">Try again</button></form>
+    {% else %}<p>{{ loan.get_status_display }}</p>{% endif %}
+  </div>
+</article>

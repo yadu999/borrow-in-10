@@ -1,0 +1,9 @@
+.env
+.superdesign/tmp/
+*.py[cod]
+__pycache__/
+db.sqlite3
+.venv/
+staticfiles/
+coverage.xml
+htmlcov/
