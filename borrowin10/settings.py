@@ -55,7 +55,7 @@ TEMPLATES = [{
 WSGI_APPLICATION = "borrowin10.wsgi.application"
 ASGI_APPLICATION = "borrowin10.asgi.application"
 
-DATABASE_URL = os.getenv("DATABASE_URL", "")
+DATABASE_URL = os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL", "")
 DATABASES = {"default": dj_database_url.parse(DATABASE_URL, conn_max_age=0 if os.getenv("VERCEL") else 600) if DATABASE_URL else {
     "ENGINE": "django.db.backends.sqlite3",
     "NAME": BASE_DIR / "db.sqlite3",
