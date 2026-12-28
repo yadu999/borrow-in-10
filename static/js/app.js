@@ -23,18 +23,31 @@
   function setupSectionNavigation() {
     const links = [...document.querySelectorAll("[data-section-link]")];
     const sections = links.map((link) => document.getElementById(link.dataset.sectionLink)).filter(Boolean);
-    if (!links.length || !sections.length || !("IntersectionObserver" in window)) return;
-    const observer = new IntersectionObserver((entries) => {
-      const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-      if (!visible) return;
+    if (!links.length || !sections.length) return;
+    const setCurrent = (sectionId) => {
       links.forEach((link) => {
-        const active = link.dataset.sectionLink === visible.target.id;
+        const active = link.dataset.sectionLink === sectionId;
         link.classList.toggle("is-current", active);
         if (active) link.setAttribute("aria-current", "location");
         else link.removeAttribute("aria-current");
       });
-    }, { rootMargin: "-12% 0px -52% 0px", threshold: [0, 0.2, 0.5, 0.8] });
-    sections.forEach((section) => observer.observe(section));
+    };
+    const updateCurrent = () => {
+      const scrollPosition = window.scrollY + window.innerHeight * 0.35;
+      let current = sections[0];
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top + window.scrollY > scrollPosition) break;
+        current = section;
+      }
+      const atPageEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+      if (atPageEnd) current = sections[sections.length - 1];
+      setCurrent(current.id);
+    };
+    links.forEach((link) => link.addEventListener("click", () => setCurrent(link.dataset.sectionLink)));
+    window.addEventListener("scroll", updateCurrent, { passive: true });
+    window.addEventListener("resize", updateCurrent);
+    window.addEventListener("pageshow", updateCurrent);
+    requestAnimationFrame(updateCurrent);
   }
   setupSectionNavigation();
 
