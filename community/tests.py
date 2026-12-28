@@ -19,6 +19,10 @@ class JoinTests(TestCase):
         self.assertEqual(resident.flat_number, "2A")
         self.assertTrue(self.client.session.get("_auth_user_id"))
 
+    def test_shared_join_link_prefills_the_building_code(self):
+        response = self.client.get(reverse("join"), {"code": "TEST10"})
+        self.assertEqual(response.context["form"]["invite_code"].value(), "TEST10")
+
     def test_wrong_invite_code_does_not_create_resident(self):
         response = self.client.post(reverse("join"), {
             "invite_code": "NOPE", "display_name": "Asha", "flat_number": "2A",
@@ -93,6 +97,17 @@ class ShelfTests(TestCase):
         self.assertNotContains(response, "Tea kettle")
         self.assertNotContains(response, "Outside saw")
         self.assertEqual(response.context["borrowed_from_neighbours"].count(), 1)
+        self.assertEqual(response.context["available_item_count"], 2)
+        self.assertEqual(response.context["sharing_neighbour_count"], 1)
+        self.assertEqual(response.context["filtered_sharing_neighbour_count"], 1)
+        self.assertContains(response, "data-share-building")
+
+    def test_htmx_search_returns_only_the_results_fragment(self):
+        Item.objects.create(owner=self.kabir, name="Hand drill", category="Tools")
+        self.client.force_login(self.asha)
+        response = self.client.get("/", {"q": "drill"}, HTTP_HX_REQUEST="true", HTTP_HX_TARGET="browse-results")
+        self.assertContains(response, "Hand drill")
+        self.assertNotContains(response, "What do you need?")
 
     def test_invalid_item_form_keeps_requests_and_push_context(self):
         self.client.force_login(self.asha)

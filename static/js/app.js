@@ -38,6 +38,34 @@
   }
   setupSectionNavigation();
 
+  document.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-share-building]");
+    if (!button) return;
+    const feedback = document.querySelector("[data-invite-feedback]");
+    const inviteUrl = new URL(button.dataset.inviteUrl, window.location.origin).href;
+    const shareData = {
+      title: "Join our building on Borrow in 10",
+      text: "Borrow useful things from neighbours in our building.",
+      url: inviteUrl,
+    };
+    button.disabled = true;
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+        if (feedback) feedback.textContent = "Invite ready to share.";
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(inviteUrl);
+        if (feedback) feedback.textContent = "Invite link copied.";
+      } else {
+        if (feedback) feedback.textContent = `Copy this invite link: ${inviteUrl}`;
+      }
+    } catch (error) {
+      if (error?.name !== "AbortError" && feedback) feedback.textContent = "Could not open sharing. Please try again.";
+    } finally {
+      button.disabled = false;
+    }
+  });
+
   const applicationServerKey = (value) => {
     const padding = "=".repeat((4 - value.length % 4) % 4);
     const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");

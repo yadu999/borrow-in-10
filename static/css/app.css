@@ -191,6 +191,29 @@ h1 span { color: var(--green); }
 .item-edit-form .field input, .item-edit-form .field select { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid #D4E0D7; border-radius: 11px; color: var(--ink); background: #fff; font: inherit; font-size: 13px; }
 .item-edit-form .field input:focus-visible, .item-edit-form .field select:focus-visible { outline: 3px solid #0F3D3325; border-color: var(--green); }
 .item-edit-form .small-action { max-width: 220px; }
+.community-prompt { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; margin: 14px 0 4px; padding: 12px 13px; border: 1px solid #D9E5DC; border-left: 3px solid var(--amber); border-radius: 16px; background: #fff; }
+.prompt-kicker { color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: 1px; }
+.prompt-copy p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.prompt-copy strong { color: var(--green); font-variant-numeric: tabular-nums; }
+.invite-button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; border: 0; border-radius: 12px; color: #fff; background: var(--green); font-size: 11px; font-weight: 800; cursor: pointer; }
+.invite-button svg { width: 16px; height: 16px; color: var(--amber); }
+.invite-button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+.invite-button:disabled { opacity: .7; cursor: wait; }
+.invite-feedback { grid-column: 1 / -1; min-height: 0; color: var(--muted); font-size: 11px; }
+.invite-feedback:empty { display: none; }
+.browse-result-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 3px 0 8px; color: var(--muted); font-size: 11px; }
+.sharing-proof { color: var(--green); font-weight: 700; }
+.empty-cta { display: inline-flex; min-height: 44px; align-items: center; margin-top: 7px; color: var(--green); font-size: 12px; font-weight: 800; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.empty-cta:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+.invite-feedback { overflow-wrap: anywhere; }
+@media (max-width: 390px) {
+  .home-header { gap: 5px; padding-inline: 12px; }
+  .home-header .wordmark { gap: 5px; font-size: 16px; }
+  .home-header .brand-mark { width: 33px; height: 33px; }
+  .profile-pill > span:last-child { max-width: 72px; }
+  .header-account { gap: 5px; }
+  .sign-out-button { padding-inline: 7px; font-size: 10px; }
+}
 .home-header .profile-pill { margin: 0; font-size: 12px; }
 .home-header .header-art { display: none; }
 .home-content { padding: 27px 7px 10px; }

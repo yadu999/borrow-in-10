@@ -20,7 +20,10 @@ from pywebpush import WebPushException, webpush
 
 def home(request):
     if request.user.is_authenticated:
-        return render(request, "community/home.html", _home_context(request.user, search=request.GET.get("q", "").strip()[:80], category=request.GET.get("category", "").strip()))
+        context = _home_context(request.user, search=request.GET.get("q", "").strip()[:80], category=request.GET.get("category", "").strip())
+        if request.headers.get("HX-Request") == "true" and request.headers.get("HX-Target") == "browse-results":
+            return render(request, "community/browse_results.html", context)
+        return render(request, "community/home.html", context)
     return redirect("join")
 
 
@@ -30,10 +33,13 @@ def _home_context(resident, item_form=None, search="", category=""):
         expires_at__lte=timezone.now(),
         item__owner__building=resident.building,
     ).update(status=LoanRequest.Status.EXPIRED)
-    borrowed_from_neighbours = Item.objects.filter(
+    available_items = Item.objects.filter(
         owner__building=resident.building,
         is_available=True,
     ).exclude(requests__status__in=(LoanRequest.Status.ACCEPTED, LoanRequest.Status.HANDED_OVER)).exclude(owner=resident).exclude(owner__blocks_sent__blocked=resident).exclude(owner__blocks_received__blocker=resident).select_related("owner")
+    available_item_count = available_items.count()
+    sharing_neighbour_count = available_items.values("owner_id").distinct().count()
+    borrowed_from_neighbours = available_items
     if search:
         borrowed_from_neighbours = borrowed_from_neighbours.filter(Q(name__icontains=search) | Q(description__icontains=search) | Q(owner__display_name__icontains=search))
     categories = tuple(label for value, label in CATEGORY_CHOICES if value)
@@ -41,6 +47,7 @@ def _home_context(resident, item_form=None, search="", category=""):
         borrowed_from_neighbours = borrowed_from_neighbours.filter(category=category)
     else:
         category = ""
+    filtered_sharing_neighbour_count = borrowed_from_neighbours.values("owner_id").distinct().count()
     my_items = Item.objects.filter(owner=resident)
     inbox = LoanRequest.objects.filter(
         item__owner=resident,
@@ -70,6 +77,10 @@ def _home_context(resident, item_form=None, search="", category=""):
         "selected_category": category,
         "categories": categories,
         "category_choices": CATEGORY_CHOICES,
+        "available_item_count": available_item_count,
+        "sharing_neighbour_count": sharing_neighbour_count,
+        "filtered_sharing_neighbour_count": filtered_sharing_neighbour_count,
+        "building_invite_code": settings.BUILDING_INVITE_CODE,
     }
 
 
@@ -84,7 +95,7 @@ def sign_out(request):
 def join(request):
     if request.user.is_authenticated:
         return redirect("home")
-    form = JoinForm(request.POST or None)
+    form = JoinForm(request.POST or None, initial={"invite_code": request.GET.get("code", "")})
     if request.method == "POST" and form.is_valid():
         building, _ = Building.objects.get_or_create(
             invite_code=settings.BUILDING_INVITE_CODE,
