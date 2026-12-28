@@ -1,4 +1,6 @@
 .env
+.env*.local
+.vercel/
 .superdesign/tmp/
 *.py[cod]
 __pycache__/
