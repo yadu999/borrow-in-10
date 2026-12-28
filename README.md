@@ -1,13 +1,25 @@
 ﻿# Borrow in 10
 
-**Status: Under construction**
-
 A mobile-first Django app for borrowing useful household things from neighbours in one apartment building.
 
-## Local setup (Mac)
+Residents can join with a building invite code, search and filter the shared shelf, list and edit items, request a loan, and coordinate handover and return. A request expires after ten minutes. Accepting one request matches the pair and closes the other pending requests for that item. Flat numbers are shown only to that matched pair. Blocks hide each other's listings and requests, residents can report concerns, and accounts can sign out securely.
+
+## Local setup
+
+On Windows PowerShell:
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py seed_demo
+.\.venv\Scripts\python.exe manage.py runserver
+```
+
+On macOS or Linux:
 
 ```sh
-cd borrowin10
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
@@ -21,19 +33,15 @@ Open <http://127.0.0.1:8000/>. The default local invite code is `GREENHOUSE10`. 
 
 The app uses SQLite locally. Set `DATABASE_URL` in `.env` to a PostgreSQL connection string to use PostgreSQL; the required psycopg driver is included.
 
-## Staged delivery
+## Tests
 
-1. Building join, shared mobile shell, and demo data.
-2. Lending shelf and neighbour discovery.
-3. Requests, in-app inbox, countdown, and atomic acceptance.
-4. Handover, return, blocks, and reports.
-5. Web push, rate limits, and UI polish.
+Run the Django test suite with `python manage.py test` after activating the virtual environment. It covers joining, building boundaries, shelf search and edits, request matching and expiry, handover and return, blocks and reports, push subscriptions, sign-out, and demo data.
 
 ## Configuration and safety
 
-Copy `.env.example` to `.env` and keep `.env` private. The secret key, debug setting, allowed hosts, building invite code, and push credentials are environment driven. Django CSRF middleware is enabled. Residents and data are scoped by building in later flows. Flat numbers are intended to be revealed only to the matched borrowing pair.
+Copy `.env.example` to `.env` and keep `.env` private. The secret key, debug setting, allowed hosts, building invite code, and push credentials are environment driven. Django CSRF middleware is enabled. Resident facing queries are scoped to the signed in resident's building. Flat numbers are revealed only to the matched borrowing pair.
 
-For a public deployment, set a long random `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, a production `DJANGO_ALLOWED_HOSTS`, and serve behind HTTPS. Secure cookies and HTTPS redirects turn on when debug is false. HSTS defaults to one year in production mode; set `DJANGO_HSTS_SECONDS=0` if TLS is not ready. Rate limits use Django's local memory cache by default; configure a shared cache such as Redis for multi-worker deployments.
+For a public deployment, set a long random `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, a production `DJANGO_ALLOWED_HOSTS`, and serve behind HTTPS. Secure cookies and HTTPS redirects turn on when debug is false. HSTS defaults to one year in production mode; set `DJANGO_HSTS_SECONDS=0` if TLS is not ready. Rate limits use Django's local memory cache by default; configure a shared cache such as Redis for multi-worker deployments. Request acceptance and decline lock the item before the request so competing actions serialize on PostgreSQL; SQLite is intended for local development.
 
 Web push uses VAPID keys. Run `python manage.py generate_vapid_keys`, then paste the displayed values into `.env`. On iPhone, add the site to the Home Screen and open it from there before enabling alerts. The in-app request inbox polls for new requests every 10 seconds and remains available when neighbours are away.
 
