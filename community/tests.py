@@ -83,6 +83,53 @@ class ShelfTests(TestCase):
         item.refresh_from_db()
         self.assertFalse(item.is_available)
 
+    def test_search_and_category_filters_only_show_matching_building_items(self):
+        Item.objects.create(owner=self.kabir, name="Hand drill", category="Tools", description="Cordless")
+        Item.objects.create(owner=self.kabir, name="Tea kettle", category="Kitchen")
+        Item.objects.create(owner=self.other, name="Hand drill", category="Tools")
+        self.client.force_login(self.asha)
+        response = self.client.get("/", {"q": "drill", "category": "Tools"})
+        self.assertContains(response, "Hand drill")
+        self.assertNotContains(response, "Tea kettle")
+        self.assertNotContains(response, "Outside saw")
+        self.assertEqual(response.context["borrowed_from_neighbours"].count(), 1)
+
+    def test_invalid_item_form_keeps_requests_and_push_context(self):
+        self.client.force_login(self.asha)
+        response = self.client.post("/shelf/add/", {"name": "", "category": "Tools", "description": ""})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("inbox", response.context)
+        self.assertIn("outbox", response.context)
+        self.assertIn("vapid_public_key", response.context)
+
+    def test_sign_out_ends_session(self):
+        self.client.force_login(self.asha)
+        response = self.client.post("/sign-out/")
+        self.assertRedirects(response, "/join/")
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_resident_can_edit_their_listing(self):
+        item = Item.objects.create(owner=self.asha, name="Kettle", category="Home")
+        self.client.force_login(self.asha)
+        response = self.client.post(f"/shelf/{item.pk}/edit/", {"name": "Electric kettle", "category": "Kitchen", "description": "One litre"})
+        self.assertRedirects(response, "/")
+        item.refresh_from_db()
+        self.assertEqual((item.name, item.category, item.description), ("Electric kettle", "Kitchen", "One litre"))
+
+    def test_resident_cannot_edit_another_residents_listing(self):
+        item = Item.objects.create(owner=self.kabir, name="Kettle", category="Home")
+        self.client.force_login(self.asha)
+        self.assertEqual(self.client.post(f"/shelf/{item.pk}/edit/", {"name": "Changed"}).status_code, 404)
+        item.refresh_from_db()
+        self.assertEqual(item.name, "Kettle")
+
+    def test_item_category_must_be_one_of_the_supported_categories(self):
+        self.client.force_login(self.asha)
+        response = self.client.post("/shelf/add/", {"name": "Mystery item", "category": "Invented", "description": ""})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Item.objects.filter(name="Mystery item").exists())
+        self.assertContains(response, "Select a valid choice")
+
 
 @override_settings(SECURE_SSL_REDIRECT=False)
 class RequestTests(TestCase):
@@ -100,6 +147,20 @@ class RequestTests(TestCase):
         self.assertContains(self.client.get("/"), "Kabir")
         self.client.force_login(self.other_borrower)
         self.assertNotContains(self.client.get("/"), "Kabir")
+
+    def test_duplicate_request_does_not_create_another_pending_loan(self):
+        self.client.force_login(self.borrower)
+        self.client.post(f"/items/{self.item.pk}/request/")
+        self.client.post(f"/items/{self.item.pk}/request/")
+        self.assertEqual(LoanRequest.objects.filter(item=self.item, borrower=self.borrower, status=LoanRequest.Status.PENDING).count(), 1)
+
+    def test_request_count_excludes_completed_history(self):
+        for index in range(6):
+            LoanRequest.objects.create(item=self.item, borrower=self.borrower, status=LoanRequest.Status.DECLINED, expires_at=timezone.now() - timedelta(minutes=index + 1))
+        self.client.force_login(self.borrower)
+        response = self.client.get("/")
+        self.assertEqual(response.context["request_count"], 0)
+        self.assertEqual(len(response.context["outbox"]), 5)
 
     def test_accept_matches_and_reveals_flat_numbers(self):
         loan = LoanRequest.objects.create(item=self.item, borrower=self.borrower, expires_at=timezone.now() + timedelta(minutes=10))
@@ -137,6 +198,15 @@ class RequestTests(TestCase):
         response = self.client.get("/")
         self.assertNotIn(self.item, response.context["borrowed_from_neighbours"])
         self.assertEqual(self.client.post(f"/items/{self.item.pk}/request/").status_code, 404)
+
+    def test_cross_building_request_is_hidden_and_cannot_be_accepted(self):
+        other_building = Building.objects.create(name="Other House", invite_code="OTHER10")
+        outside = Resident.objects.create_user(username="outside", password="pass", display_name="Outside", flat_number="1A", building=other_building)
+        loan = LoanRequest.objects.create(item=self.item, borrower=outside, expires_at=timezone.now() + timedelta(minutes=10))
+        self.client.force_login(self.lender)
+        self.assertNotContains(self.client.get("/"), "Outside")
+        self.assertEqual(self.client.post(f"/requests/{loan.pk}/accept/").status_code, 404)
+        self.assertEqual(self.client.get(f"/requests/{loan.pk}/status/").status_code, 404)
 
 
 @override_settings(SECURE_SSL_REDIRECT=False)

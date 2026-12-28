@@ -10,6 +10,7 @@
     <span class="header-note">A little closer, together.</span>
     <div class="header-art" aria-hidden="true"><span></span><span></span><span></span></div>
   </header>
+  {% if messages %}<div class="message-list" role="status">{% for message in messages %}<p class="success-note">{{ message }}</p>{% endfor %}</div>{% endif %}
   <section class="join-content">
     <p class="eyebrow"><span class="eyebrow-dot"></span> GOOD THINGS LIVE NEXT DOOR</p>
     <h1>Need a thing?<br><span>Borrow a neighbour.</span></h1>

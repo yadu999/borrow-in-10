@@ -71,6 +71,11 @@ class LoanRequest(models.Model):
         ordering = ("-created_at",)
         constraints = [
             models.UniqueConstraint(
+                fields=("item", "borrower"),
+                condition=Q(status="pending"),
+                name="one_pending_request_per_borrower_item",
+            ),
+            models.UniqueConstraint(
                 fields=("item",),
                 condition=Q(status__in=("accepted", "handed_over")),
                 name="one_active_loan_per_item",

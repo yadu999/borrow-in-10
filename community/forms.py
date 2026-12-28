@@ -5,6 +5,8 @@ from django.db import IntegrityError, transaction
 
 from .models import Item, Report, Resident
 
+CATEGORY_CHOICES = (("Home", "Home"), ("Tools", "Tools"), ("Kitchen", "Kitchen"), ("Outdoor", "Outdoor"), ("Other", "Other"))
+
 
 class JoinForm(forms.Form):
     invite_code = forms.CharField(max_length=32, label="Building invite code", widget=forms.TextInput(attrs={"autocomplete": "one-time-code", "placeholder": "e.g. GREENHOUSE10"}))
@@ -41,12 +43,14 @@ class JoinForm(forms.Form):
 
 
 class ItemForm(forms.ModelForm):
+    category = forms.ChoiceField(choices=CATEGORY_CHOICES)
+
     class Meta:
         model = Item
         fields = ("name", "category", "description")
         widgets = {
             "name": forms.TextInput(attrs={"placeholder": "e.g. Hand drill", "maxlength": 80}),
-            "category": forms.Select(choices=(("Home", "Home"), ("Tools", "Tools"), ("Kitchen", "Kitchen"), ("Outdoor", "Outdoor"), ("Other", "Other"))),
+            "category": forms.Select(choices=CATEGORY_CHOICES),
             "description": forms.TextInput(attrs={"placeholder": "A short note (optional)", "maxlength": 180}),
         }
 

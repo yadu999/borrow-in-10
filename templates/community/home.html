@@ -4,7 +4,7 @@
 <main class="page-shell home-shell">
   <header class="brand-header home-header">
     <a class="wordmark" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M6 15.5 16 7l10 8.5v10H6v-10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 25v-7h8v7" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></span><span>borrow in <b>10</b></span></a>
-    <div class="profile-pill"><span class="avatar">{{ request.user.display_name|slice:":1"|upper }}</span><span>{{ request.user.display_name }}</span></div>
+    <div class="header-account"><div class="profile-pill"><span class="avatar">{{ request.user.display_name|slice:":1"|upper }}</span><span>{{ request.user.display_name }}</span></div><form method="post" action="{% url 'sign_out' %}">{% csrf_token %}<button class="sign-out-button" type="submit">Sign out</button></form></div>
     <div class="header-art" aria-hidden="true"><span></span><span></span><span></span></div>
   </header>
 
@@ -15,6 +15,14 @@
 
     <section class="content-section browse-section" id="browse" aria-labelledby="browse-title">
       <div class="section-heading"><div><span class="section-kicker">NEARBY</span><h2 id="browse-title">Find a thing</h2><p>Good things, close by.</p></div><span class="section-count">{{ borrowed_from_neighbours|length }} <span>available</span></span></div>
+      <form class="browse-filters" method="get" action="{% url 'home' %}#browse" role="search">
+        <label class="visually-hidden" for="item-search">Search shared items</label>
+        <input id="item-search" type="search" name="q" value="{{ search }}" maxlength="80" placeholder="Search items or neighbours">
+        <label class="visually-hidden" for="item-category">Filter by category</label>
+        <select id="item-category" name="category"><option value="">All categories</option>{% for value in categories %}<option value="{{ value }}"{% if selected_category == value %} selected{% endif %}>{{ value }}</option>{% endfor %}</select>
+        <button class="browse-filter-button" type="submit">Find</button>
+        {% if search or selected_category %}<a class="clear-filters" href="{% url 'home' %}#browse">Clear</a>{% endif %}
+      </form>
       {% if borrowed_from_neighbours %}
         <div class="item-list">
         {% for item in borrowed_from_neighbours %}
@@ -22,7 +30,7 @@
         {% endfor %}
         </div>
       {% else %}
-        <div class="quiet-empty browse-empty"><span class="empty-spark" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none"><path d="M14 3v22M3 14h22M6.2 6.2l15.6 15.6m0-15.6L6.2 21.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><div><h3>Nothing on the shelf yet.</h3><p>Add one useful thing and get sharing started.</p></div></div>
+        <div class="quiet-empty browse-empty"><span class="empty-spark" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none"><path d="M14 3v22M3 14h22M6.2 6.2l15.6 15.6m0-15.6L6.2 21.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><div><h3>{% if search or selected_category %}No matches yet.{% else %}Nothing on the shelf yet.{% endif %}</h3><p>{% if search or selected_category %}Try another search or clear your filters.{% else %}Add one useful thing and get sharing started.{% endif %}</p></div></div>
       {% endif %}
     </section>
 
@@ -37,7 +45,7 @@
 
     <section class="content-section shelf-section" id="shelf" aria-labelledby="shelf-title">
       <div class="section-heading"><div><span class="section-kicker">YOUR THINGS</span><h2 id="shelf-title">My shelf</h2><p>Switch on what you can share.</p></div><span class="section-count">{{ my_items|length }} <span>listed</span></span></div>
-      {% if my_items %}<div class="item-list own-items">{% for item in my_items %}<article class="item-row"><span class="item-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20h16M6 17V9l6-5 6 5v8M9 17v-5h6v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="item-copy"><h3>{{ item.name }}</h3><p><span class="item-category">{{ item.category }}</span></p></div><span class="availability-label{% if not item.is_available %} is-off{% endif %}">{% if item.is_available %}Sharing{% else %}Paused{% endif %}</span><form method="post" action="{% url 'toggle_item' item.id %}">{% csrf_token %}<button type="submit" class="availability-toggle{% if item.is_available %} is-on{% endif %}" aria-label="{% if item.is_available %}Pause{% else %}Share{% endif %} {{ item.name }}" aria-pressed="{{ item.is_available|yesno:'true,false' }}"><span></span></button></form></article>{% endfor %}</div>{% else %}<p class="quiet-empty shelf-empty">Your shelf is clear. Add a thing you’re happy to lend.</p>{% endif %}
+      {% if my_items %}<div class="item-list own-items">{% for item in my_items %}<article class="own-item-card"><div class="item-row"><span class="item-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20h16M6 17V9l6-5 6 5v8M9 17v-5h6v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="item-copy"><h3>{{ item.name }}</h3><p><span class="item-category">{{ item.category }}</span></p></div><span class="availability-label{% if not item.is_available %} is-off{% endif %}">{% if item.is_available %}Sharing{% else %}Paused{% endif %}</span><form method="post" action="{% url 'toggle_item' item.id %}">{% csrf_token %}<button type="submit" class="availability-toggle{% if item.is_available %} is-on{% endif %}" aria-label="{% if item.is_available %}Pause{% else %}Share{% endif %} {{ item.name }}" aria-pressed="{{ item.is_available|yesno:'true,false' }}"><span></span></button></form></div><details class="item-edit-details"{% if editing_item_id == item.id %} open{% endif %}><summary>Edit listing details</summary><form method="post" action="{% url 'edit_item' item.id %}" class="item-edit-form">{% csrf_token %}{% if editing_item_id == item.id %}{% for field in edit_item_form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<p class="field-message" role="alert">{{ field.errors.0 }}</p>{% endif %}</div>{% endfor %}{% else %}<div class="field"><label for="item-name-{{ item.id }}">Name</label><input id="item-name-{{ item.id }}" name="name" value="{{ item.name }}" maxlength="80" required></div><div class="field"><label for="item-category-{{ item.id }}">Category</label><select id="item-category-{{ item.id }}" name="category">{% for value,label in category_choices %}<option value="{{ value }}"{% if item.category == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div><div class="field"><label for="item-description-{{ item.id }}">Description</label><input id="item-description-{{ item.id }}" name="description" value="{{ item.description }}" maxlength="180"></div>{% endif %}<button class="button button-primary small-action" type="submit">Save listing</button></form></details></article>{% endfor %}</div>{% else %}<p class="quiet-empty shelf-empty">Your shelf is clear. Add a thing you’re happy to lend.</p>{% endif %}
       <details class="add-item-details"{% if item_form.errors %} open{% endif %}><summary><span class="add-plus" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="M10 4v12m-6-6h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span><strong>Add to my shelf</strong><small>Make a useful thing available to neighbours</small></span></summary><form method="post" action="{% url 'add_item' %}" class="add-item-form">{% csrf_token %}{% for field in item_form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<p class="field-message" role="alert">{{ field.errors.0 }}</p>{% endif %}</div>{% endfor %}<button class="button button-primary add-button" type="submit">Add this thing</button></form></details>
     </section>
   </div>
