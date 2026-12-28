@@ -80,7 +80,9 @@ def _home_context(resident, item_form=None, search="", category=""):
         status__in=(LoanRequest.Status.PENDING, LoanRequest.Status.ACCEPTED, LoanRequest.Status.HANDED_OVER, LoanRequest.Status.EXPIRED, LoanRequest.Status.DECLINED, LoanRequest.Status.RETURNED)
     ).select_related("item", "item__owner")
     active_outbox_count = outbox_query.filter(status__in=(LoanRequest.Status.PENDING, LoanRequest.Status.ACCEPTED, LoanRequest.Status.HANDED_OVER)).count()
-    outbox = outbox_query
+    # Keep recent history useful without letting declined/returned requests
+    # grow the Requests page forever. The badge still counts all active asks.
+    outbox = outbox_query[:5]
     return {
         "building": resident.building,
         "borrowed_from_neighbours": borrowed_from_neighbours,

@@ -184,9 +184,9 @@ class RequestTests(TestCase):
         self.client.force_login(self.borrower)
         self.client.post(f"/items/{self.item.pk}/request/")
         self.client.force_login(self.lender)
-        self.assertContains(self.client.get("/"), "Kabir")
+        self.assertContains(self.client.get("/requests/"), "Kabir")
         self.client.force_login(self.other_borrower)
-        self.assertNotContains(self.client.get("/"), "Kabir")
+        self.assertNotContains(self.client.get("/requests/"), "Kabir")
 
     def test_duplicate_request_does_not_create_another_pending_loan(self):
         self.client.force_login(self.borrower)
@@ -198,7 +198,7 @@ class RequestTests(TestCase):
         for index in range(6):
             LoanRequest.objects.create(item=self.item, borrower=self.borrower, status=LoanRequest.Status.DECLINED, expires_at=timezone.now() - timedelta(minutes=index + 1))
         self.client.force_login(self.borrower)
-        response = self.client.get("/")
+        response = self.client.get("/requests/")
         self.assertEqual(response.context["request_count"], 0)
         self.assertEqual(len(response.context["outbox"]), 5)
 
@@ -209,7 +209,7 @@ class RequestTests(TestCase):
         loan.refresh_from_db()
         self.assertEqual(loan.status, LoanRequest.Status.ACCEPTED)
         self.client.force_login(self.borrower)
-        response = self.client.get("/")
+        response = self.client.get("/requests/")
         self.assertContains(response, "Flat 2A")
         self.assertContains(response, "Flat 2B")
 
@@ -227,7 +227,7 @@ class RequestTests(TestCase):
     def test_expired_request_offers_retry(self):
         loan = LoanRequest.objects.create(item=self.item, borrower=self.borrower, expires_at=timezone.now() - timedelta(seconds=1))
         self.client.force_login(self.borrower)
-        response = self.client.get("/")
+        response = self.client.get("/requests/")
         loan.refresh_from_db()
         self.assertEqual(loan.status, LoanRequest.Status.EXPIRED)
         self.assertContains(response, "Try again")
