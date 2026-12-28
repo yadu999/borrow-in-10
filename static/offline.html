@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0F3D33">
+  <title>You're offline · Borrow in 10</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; color: #163b32; background: #F5F7F3; font-family: "Bricolage Grotesque", system-ui, sans-serif; }
+    main { width: min(100%, 420px); padding: 30px 24px; border: 1px solid #D9E5DC; border-radius: 22px; background: #fff; text-align: center; }
+    .mark { width: 58px; height: 58px; margin: 0 auto 18px; display: grid; place-items: center; border-radius: 18px; color: #EAF3EE; background: #0F3D33; font-size: 28px; }
+    h1 { margin: 0 0 8px; font-size: 26px; }
+    p { margin: 0; color: #63736b; line-height: 1.55; }
+    button { min-height: 48px; margin-top: 22px; padding: 0 18px; border: 0; border-radius: 12px; color: white; background: #0F3D33; font: inherit; font-weight: 700; cursor: pointer; }
+    button:focus-visible { outline: 3px solid #FFB000; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="mark" aria-hidden="true">10</div>
+    <h1>You're offline</h1>
+    <p>Reconnect to browse your building, send requests, or update your shelf. Your private information is never stored for offline use.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+  </main>
+</body>
+</html>

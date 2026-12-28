@@ -43,6 +43,8 @@ Copy `.env.example` to `.env` and keep `.env` private. The secret key, debug set
 
 For a public deployment, set a long random `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, a production `DJANGO_ALLOWED_HOSTS`, and serve behind HTTPS. Secure cookies and HTTPS redirects turn on when debug is false. HSTS defaults to one year in production mode; set `DJANGO_HSTS_SECONDS=0` if TLS is not ready. Rate limits use Django's local memory cache by default; configure a shared cache such as Redis for multi-worker deployments. Request acceptance and decline lock the item before the request so competing actions serialize on PostgreSQL; SQLite is intended for local development.
 
+The site is installable as a Progressive Web App. Deploy it on HTTPS, run `python manage.py collectstatic --noinput`, and open it in a supported mobile browser. Android browsers show an install action when the browser considers the site eligible. On iPhone, open the site in Safari, tap Share, choose Add to Home Screen, turn on Open as Web App, and tap Add. The service worker only saves the public offline screen; signed-in pages and resident data are never cached.
+
 Web push uses VAPID keys. Run `python manage.py generate_vapid_keys`, then paste the displayed values into `.env`. On iPhone, add the site to the Home Screen and open it from there before enabling alerts. The in-app request inbox polls for new requests every 10 seconds and remains available when neighbours are away.
 
 ## Checking with two browsers

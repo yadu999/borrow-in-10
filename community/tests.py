@@ -287,7 +287,10 @@ class PushTests(TestCase):
         response = self.client.get("/service-worker.js")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "application/javascript")
-        self.assertIn(b"addEventListener(\"push\"", b"".join(response.streaming_content))
+        body = b"".join(response.streaming_content)
+        self.assertIn(b"addEventListener(\"push\"", body)
+        self.assertIn(b"addEventListener(\"fetch\"", body)
+        self.assertIn(b"/static/offline.html", body)
 
     @patch("community.views.webpush")
     @override_settings(VAPID_PUBLIC_KEY="public-key", VAPID_PRIVATE_KEY="private-key", VAPID_CLAIMS_EMAIL="mailto:test@example.test")

@@ -51,6 +51,30 @@
   }
   setupSectionNavigation();
 
+  const installButton = document.querySelector("[data-install-app]");
+  const iosInstallHelp = document.querySelector("[data-ios-install]");
+  let deferredInstallPrompt;
+  const isStandalone = window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true;
+  const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (iosInstallHelp && isIos && !isStandalone) iosInstallHelp.hidden = false;
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    if (installButton && !isStandalone) installButton.hidden = false;
+  });
+  installButton?.addEventListener("click", async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    installButton.hidden = true;
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    if (installButton) installButton.hidden = true;
+    if (iosInstallHelp) iosInstallHelp.hidden = true;
+  });
+
   document.addEventListener("click", async (event) => {
     const button = event.target.closest("[data-share-building]");
     if (!button) return;
@@ -86,7 +110,7 @@
   };
   const cookie = (name) => document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith(`${name}=`))?.slice(name.length + 1) || "";
   let registration;
-  if ("serviceWorker" in navigator && document.querySelector("[data-push-button]")) {
+  if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/service-worker.js").then((value) => {
       registration = value;
       refreshPushButtons();

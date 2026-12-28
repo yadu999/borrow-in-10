@@ -201,6 +201,12 @@ h1 span { color: var(--green); }
 .invite-button:disabled { opacity: .7; cursor: wait; }
 .invite-feedback { grid-column: 1 / -1; min-height: 0; color: var(--muted); font-size: 11px; }
 .invite-feedback:empty { display: none; }
+.install-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.install-button { min-height: 44px; padding: 0 13px; border: 0; border-radius: 12px; color: #fff; background: var(--green); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+.install-button:focus-visible, .ios-install-help summary:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+.ios-install-help summary { min-height: 44px; display: inline-flex; align-items: center; color: var(--green); font-size: 12px; font-weight: 800; cursor: pointer; }
+.ios-install-help p { max-width: 46ch; margin: 0 0 4px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.ios-install-help[hidden], .install-button[hidden] { display: none; }
 .browse-result-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 3px 0 8px; color: var(--muted); font-size: 11px; }
 .sharing-proof { color: var(--green); font-weight: 700; }
 .empty-cta { display: inline-flex; min-height: 44px; align-items: center; margin-top: 7px; color: var(--green); font-size: 12px; font-weight: 800; text-decoration-thickness: 2px; text-underline-offset: 3px; }
