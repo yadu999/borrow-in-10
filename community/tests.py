@@ -283,6 +283,12 @@ class PushTests(TestCase):
         response = self.client.post("/push/subscribe/", {"endpoint": "http://not-secure", "keys": {}}, content_type="application/json")
         self.assertEqual(response.status_code, 400)
 
+    def test_service_worker_is_available_without_static_root(self):
+        response = self.client.get("/service-worker.js")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/javascript")
+        self.assertIn(b"addEventListener(\"push\"", b"".join(response.streaming_content))
+
     @patch("community.views.webpush")
     @override_settings(VAPID_PUBLIC_KEY="public-key", VAPID_PRIVATE_KEY="private-key", VAPID_CLAIMS_EMAIL="mailto:test@example.test")
     def test_new_request_sends_push_to_lender_subscription(self, mocked_webpush):

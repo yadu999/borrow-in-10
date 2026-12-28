@@ -6,10 +6,10 @@ import json
 from datetime import timedelta
 from django.db import IntegrityError, transaction
 from django.db.models import Q
+from django.contrib.staticfiles import finders
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.contrib.staticfiles.storage import staticfiles_storage
 from django.views.decorators.http import require_POST
 
 from .forms import CATEGORY_CHOICES, ItemForm, JoinForm, ReportForm
@@ -362,7 +362,10 @@ def notify_lender(loan):
 
 
 def service_worker(request):
-    return FileResponse(staticfiles_storage.open("sw.js"), content_type="application/javascript")
+    worker_path = finders.find("sw.js")
+    if not worker_path:
+        raise Http404
+    return FileResponse(open(worker_path, "rb"), content_type="application/javascript")
 
 
 def permission_denied(request, exception=None):
