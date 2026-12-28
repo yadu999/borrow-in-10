@@ -13,7 +13,8 @@
     { "src": "/static/icons/borrow-in-10-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ],
   "shortcuts": [
-    { "name": "Find a thing", "url": "/#browse", "icons": [{ "src": "/static/icons/borrow-in-10-192.png", "sizes": "192x192", "type": "image/png" }] },
-    { "name": "My shelf", "url": "/#shelf", "icons": [{ "src": "/static/icons/borrow-in-10-192.png", "sizes": "192x192", "type": "image/png" }] }
+    { "name": "Find a thing", "url": "/", "icons": [{ "src": "/static/icons/borrow-in-10-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Requests", "url": "/requests/", "icons": [{ "src": "/static/icons/borrow-in-10-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "My shelf", "url": "/shelf/", "icons": [{ "src": "/static/icons/borrow-in-10-192.png", "sizes": "192x192", "type": "image/png" }] }
   ]
 }

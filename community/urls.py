@@ -4,6 +4,8 @@ from . import views
 urlpatterns = [
     path("service-worker.js", views.service_worker, name="service_worker"),
     path("", views.home, name="home"),
+    path("requests/", views.requests_page, name="requests_page"),
+    path("shelf/", views.shelf_page, name="shelf_page"),
     path("join/", views.join, name="join"),
     path("sign-out/", views.sign_out, name="sign_out"),
     path("shelf/add/", views.add_item, name="add_item"),

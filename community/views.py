@@ -23,8 +23,25 @@ def home(request):
         context = _home_context(request.user, search=request.GET.get("q", "").strip()[:80], category=request.GET.get("category", "").strip())
         if request.headers.get("HX-Request") == "true" and request.headers.get("HX-Target") == "browse-results":
             return render(request, "community/browse_results.html", context)
-        return render(request, "community/home.html", context)
+        context["current_page"] = "find"
+        return render(request, "community/find.html", context)
     return redirect("join")
+
+
+def requests_page(request):
+    if not request.user.is_authenticated:
+        return redirect("join")
+    context = _home_context(request.user)
+    context["current_page"] = "requests"
+    return render(request, "community/requests.html", context)
+
+
+def shelf_page(request):
+    if not request.user.is_authenticated:
+        return redirect("join")
+    context = _home_context(request.user)
+    context["current_page"] = "shelf"
+    return render(request, "community/shelf.html", context)
 
 
 def _home_context(resident, item_form=None, search="", category=""):
@@ -63,7 +80,7 @@ def _home_context(resident, item_form=None, search="", category=""):
         status__in=(LoanRequest.Status.PENDING, LoanRequest.Status.ACCEPTED, LoanRequest.Status.HANDED_OVER, LoanRequest.Status.EXPIRED, LoanRequest.Status.DECLINED, LoanRequest.Status.RETURNED)
     ).select_related("item", "item__owner")
     active_outbox_count = outbox_query.filter(status__in=(LoanRequest.Status.PENDING, LoanRequest.Status.ACCEPTED, LoanRequest.Status.HANDED_OVER)).count()
-    outbox = outbox_query[:5]
+    outbox = outbox_query
     return {
         "building": resident.building,
         "borrowed_from_neighbours": borrowed_from_neighbours,
@@ -124,8 +141,10 @@ def add_item(request):
         item.owner = request.user
         item.save()
         messages.success(request, f"{item.name} is on your shelf.")
-        return redirect("home")
-    return render(request, "community/home.html", _home_context(request.user, item_form=form))
+        return redirect("shelf_page")
+    context = _home_context(request.user, item_form=form)
+    context["current_page"] = "shelf"
+    return render(request, "community/shelf.html", context)
 
 
 @ratelimit(key="user", rate="20/h", method="POST", block=True)
@@ -138,10 +157,11 @@ def edit_item(request, item_id):
     if form.is_valid():
         form.save()
         messages.success(request, f"{item.name} was updated.")
-        return redirect("home")
+        return redirect("shelf_page")
     context = _home_context(request.user)
     context.update({"editing_item_id": item.pk, "edit_item_form": form})
-    return render(request, "community/home.html", context)
+    context["current_page"] = "shelf"
+    return render(request, "community/shelf.html", context)
 
 
 @require_POST
@@ -151,7 +171,7 @@ def toggle_item(request, item_id):
     item = get_object_or_404(Item, pk=item_id, owner=request.user)
     item.is_available = not item.is_available
     item.save(update_fields=("is_available",))
-    return redirect("home")
+    return redirect("shelf_page")
 
 
 @ratelimit(key="user", rate="30/h", method="POST", block=True)
@@ -178,10 +198,10 @@ def create_request(request, item_id):
             loan = LoanRequest.objects.create(item=item, borrower=request.user, expires_at=now + timedelta(minutes=10))
     if already_requested:
         messages.info(request, "You already have a request waiting for this item.")
-        return redirect("home")
+        return redirect("requests_page")
     notify_lender(loan)
     messages.success(request, f"Request sent for {item.name}. Your neighbour has ten minutes to reply.")
-    return redirect("home")
+    return redirect("requests_page")
 
 
 @require_POST
@@ -203,16 +223,16 @@ def accept_request(request, request_id):
                     loan.status = LoanRequest.Status.EXPIRED
                     loan.save(update_fields=("status",))
                 messages.error(request, "This request has expired or was already answered.")
-                return redirect("home")
+                return redirect("requests_page")
             LoanRequest.objects.filter(item_id=loan.item_id, status=LoanRequest.Status.PENDING, expires_at__gt=now).exclude(pk=loan.pk).update(status=LoanRequest.Status.DECLINED)
             loan.status = LoanRequest.Status.ACCEPTED
             loan.accepted_at = now
             loan.save(update_fields=("status", "accepted_at"))
     except IntegrityError:
         messages.error(request, "Someone else accepted a request for this item first.")
-        return redirect("home")
+        return redirect("requests_page")
     messages.success(request, f"You matched with {loan.borrower.display_name}. You can now see each other’s flat numbers.")
-    return redirect("home")
+    return redirect("requests_page")
 
 
 @require_POST
@@ -227,7 +247,7 @@ def decline_request(request, request_id):
         loan = get_object_or_404(LoanRequest.objects.select_for_update(of=("self",)), pk=request_id, item__owner=request.user, borrower__building=request.user.building, status=LoanRequest.Status.PENDING)
         loan.status = LoanRequest.Status.DECLINED
         loan.save(update_fields=("status",))
-    return redirect("home")
+    return redirect("requests_page")
 
 
 def request_status(request, request_id):
@@ -251,7 +271,7 @@ def confirm_handover(request, request_id):
     loan.handed_over_at = timezone.now()
     loan.save(update_fields=("status", "handed_over_at"))
     messages.success(request, "Handover marked. Your neighbour can confirm the return when it’s back.")
-    return redirect("home")
+    return redirect("requests_page")
 
 
 @require_POST
@@ -263,7 +283,7 @@ def confirm_return(request, request_id):
     loan.returned_at = timezone.now()
     loan.save(update_fields=("status", "returned_at"))
     messages.success(request, "Return confirmed. Thanks for sharing!")
-    return redirect("home")
+    return redirect("requests_page")
 
 
 @require_POST
@@ -275,7 +295,7 @@ def block_resident(request, resident_id):
         return render(request, "community/error.html", {"message": "You can’t block your own account."}, status=400)
     Block.objects.get_or_create(blocker=request.user, blocked=target)
     messages.success(request, "That neighbour is blocked. Their items and requests are hidden from you.")
-    return redirect("home")
+    return redirect("requests_page")
 
 
 @require_POST
@@ -302,7 +322,7 @@ def report_resident(request, request_id):
         messages.success(request, "Your report was sent to the building team.")
     else:
         messages.error(request, "Choose a report reason and try again.")
-    return redirect("home")
+    return redirect("requests_page")
 
 
 @ratelimit(key="user", rate="20/h", method="POST", block=True)

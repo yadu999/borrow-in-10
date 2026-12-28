@@ -2,7 +2,7 @@
   <div class="browse-result-meta">
     <span>{{ borrowed_from_neighbours|length }} {% if borrowed_from_neighbours|length == 1 %}thing{% else %}things{% endif %} ready to borrow</span>
     {% if filtered_sharing_neighbour_count %}<span class="sharing-proof">Across {{ filtered_sharing_neighbour_count }} {% if filtered_sharing_neighbour_count == 1 %}neighbour{% else %}neighbours{% endif %}</span>{% endif %}
-    {% if search or selected_category %}<a class="clear-filters" href="{% url 'home' %}#browse">Clear filters</a>{% endif %}
+    {% if search or selected_category %}<a class="clear-filters" href="{% url 'home' %}">Clear filters</a>{% endif %}
   </div>
   {% if borrowed_from_neighbours %}
     <div class="item-list">
@@ -11,6 +11,6 @@
     {% endfor %}
     </div>
   {% else %}
-    <div class="quiet-empty browse-empty"><span class="empty-spark" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none"><path d="M14 3v22M3 14h22M6.2 6.2l15.6 15.6m0-15.6L6.2 21.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><div><h3>{% if search or selected_category %}No matches yet.{% else %}The shelf is ready for its first thing.{% endif %}</h3><p>{% if search or selected_category %}Try another search, or clear the filters.{% else %}Got a drill, ladder, or cake tin? Add it to your shelf and help a neighbour out.{% endif %}</p>{% if not search and not selected_category %}<a class="empty-cta" href="#shelf">Share your first thing</a>{% endif %}</div></div>
+    <div class="quiet-empty browse-empty"><span class="empty-spark" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none"><path d="M14 3v22M3 14h22M6.2 6.2l15.6 15.6m0-15.6L6.2 21.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><div><h3>{% if search or selected_category %}No matches yet.{% else %}The shelf is ready for its first thing.{% endif %}</h3><p>{% if search or selected_category %}Try another search, or clear the filters.{% else %}Got a drill, ladder, or cake tin? Add it to your shelf and help a neighbour out.{% endif %}</p>{% if not search and not selected_category %}<a class="empty-cta" href="{% url 'shelf_page' %}">Share your first thing</a>{% endif %}</div></div>
   {% endif %}
 </div>

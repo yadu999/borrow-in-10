@@ -1,0 +1,11 @@
+<section class="content-section browse-section" id="browse" aria-labelledby="browse-title">
+      <div class="section-heading"><div><span class="section-kicker">NEARBY</span><h2 id="browse-title">Find a thing</h2><p>Good things, close by.</p></div></div>
+      <form class="browse-filters" method="get" action="{% url 'home' %}" role="search" hx-get="{% url 'home' %}" hx-trigger="submit, input changed delay:300ms, change" hx-target="#browse-results" hx-swap="outerHTML" hx-replace-url="true">
+        <label class="visually-hidden" for="item-search">Search shared items</label>
+        <input id="item-search" type="search" name="q" value="{{ search }}" maxlength="80" placeholder="Search items or neighbours">
+        <label class="visually-hidden" for="item-category">Filter by category</label>
+        <select id="item-category" name="category"><option value="">All categories</option>{% for value in categories %}<option value="{{ value }}"{% if selected_category == value %} selected{% endif %}>{{ value }}</option>{% endfor %}</select>
+        <button class="browse-filter-button" type="submit">Find</button>
+      </form>
+      {% include "community/browse_results.html" %}
+    </section>

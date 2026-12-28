@@ -63,7 +63,7 @@ class ShelfTests(TestCase):
     def test_add_item_appears_for_neighbours_in_same_building(self):
         self.client.force_login(self.asha)
         response = self.client.post("/shelf/add/", {"name": "Hand drill", "category": "Tools", "description": "Cordless"})
-        self.assertRedirects(response, "/")
+        self.assertRedirects(response, reverse("shelf_page"))
         item = Item.objects.get(owner=self.asha)
         self.client.force_login(self.kabir)
         response = self.client.get("/")
@@ -109,6 +109,31 @@ class ShelfTests(TestCase):
         self.assertContains(response, "Hand drill")
         self.assertNotContains(response, "What do you need?")
 
+    def test_resident_features_have_separate_pages_and_active_navigation(self):
+        Item.objects.create(owner=self.asha, name="My ladder", category="Tools")
+        Item.objects.create(owner=self.kabir, name="Neighbour kettle", category="Kitchen")
+        self.client.force_login(self.asha)
+
+        find_response = self.client.get(reverse("home"))
+        self.assertContains(find_response, "Find a thing")
+        self.assertContains(find_response, 'aria-current="page">')
+        self.assertNotContains(find_response, "My ladder")
+        self.assertNotContains(find_response, "Add to my shelf")
+
+        shelf_response = self.client.get(reverse("shelf_page"))
+        self.assertContains(shelf_response, "My ladder")
+        self.assertContains(shelf_response, "Add to my shelf")
+        self.assertNotContains(shelf_response, "Neighbour kettle")
+
+        requests_response = self.client.get(reverse("requests_page"))
+        self.assertContains(requests_response, "From your neighbours")
+        self.assertNotContains(requests_response, "Find a thing")
+        self.assertNotContains(requests_response, "Add to my shelf")
+
+    def test_separate_resident_pages_require_sign_in(self):
+        self.assertRedirects(self.client.get(reverse("requests_page")), reverse("join"))
+        self.assertRedirects(self.client.get(reverse("shelf_page")), reverse("join"))
+
     def test_invalid_item_form_keeps_requests_and_push_context(self):
         self.client.force_login(self.asha)
         response = self.client.post("/shelf/add/", {"name": "", "category": "Tools", "description": ""})
@@ -127,7 +152,7 @@ class ShelfTests(TestCase):
         item = Item.objects.create(owner=self.asha, name="Kettle", category="Home")
         self.client.force_login(self.asha)
         response = self.client.post(f"/shelf/{item.pk}/edit/", {"name": "Electric kettle", "category": "Kitchen", "description": "One litre"})
-        self.assertRedirects(response, "/")
+        self.assertRedirects(response, reverse("shelf_page"))
         item.refresh_from_db()
         self.assertEqual((item.name, item.category, item.description), ("Electric kettle", "Kitchen", "One litre"))
 
@@ -236,7 +261,7 @@ class HandoverSafetyTests(TestCase):
     def test_borrower_marks_handover_then_lender_confirms_return(self):
         self.client.force_login(self.borrower)
         response = self.client.post(f"/requests/{self.loan.pk}/handover/")
-        self.assertRedirects(response, "/")
+        self.assertRedirects(response, reverse("requests_page"))
         self.loan.refresh_from_db()
         self.assertEqual(self.loan.status, LoanRequest.Status.HANDED_OVER)
         self.client.force_login(self.lender)
@@ -248,7 +273,7 @@ class HandoverSafetyTests(TestCase):
     def test_only_matched_neighbour_can_block_or_report(self):
         self.client.force_login(self.borrower)
         response = self.client.post(f"/residents/{self.lender.pk}/block/")
-        self.assertRedirects(response, "/")
+        self.assertRedirects(response, reverse("requests_page"))
         self.assertTrue(Block.objects.filter(blocker=self.borrower, blocked=self.lender).exists())
         self.client.post(f"/requests/{self.loan.pk}/report/", {"reason": "safety", "details": "Unsafe handoff"})
         report = Report.objects.get()
